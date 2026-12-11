@@ -8,12 +8,25 @@
 <title>チャットを開く</title>
 <script>
 (function () {
-  var t = new URLSearchParams(location.search).get('t');
-  if (!t && location.hash) {
-    t = new URLSearchParams(location.hash.slice(1)).get('t');
+  var params = new URLSearchParams(location.search);
+  var t = params.get('t');
+  var q = params.get('q');
+  if (!t && !q && location.hash) {
+    var h = new URLSearchParams(location.hash.slice(1));
+    t = h.get('t');
+    q = h.get('q');
   }
-  var re = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-  window.__relayTarget = (t && re.test(t)) ? 'hatch://thread/' + t : null;
+  var reUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  var reCode = /^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$/;
+  window.__relayTarget = null;
+  window.__relayKind = null;
+  if (t && reUuid.test(t)) {
+    window.__relayTarget = 'hatch://thread/' + t;
+    window.__relayKind = 'thread';
+  } else if (q && reCode.test(q)) {
+    window.__relayTarget = 'hatch://search?q=' + encodeURIComponent(q);
+    window.__relayKind = 'search';
+  }
   if (window.__relayTarget) {
     location.replace(window.__relayTarget);
   }
@@ -37,11 +50,14 @@
     msg.className = 'err';
     return;
   }
-  msg.textContent = 'チャットを開いています… 自動で開かない場合は、下のボタンを押してください。';
+  var isSearch = window.__relayKind === 'search';
+  msg.textContent = isSearch
+    ? '検索を開いています… 自動で開かない場合は、下のボタンを押してください。'
+    : 'チャットを開いています… 自動で開かない場合は、下のボタンを押してください。';
   var a = document.createElement('a');
   a.href = window.__relayTarget;
   a.className = 'btn';
-  a.textContent = 'チャットを開く';
+  a.textContent = isSearch ? '検索を開く' : 'チャットを開く';
   document.getElementById('btnwrap').appendChild(a);
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) { window.close(); }
