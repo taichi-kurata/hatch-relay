@@ -6,6 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>チャットを開く</title>
+<script>
+(function () {
+  var t = new URLSearchParams(location.search).get('t');
+  if (!t && location.hash) {
+    t = new URLSearchParams(location.hash.slice(1)).get('t');
+  }
+  var re = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  window.__relayTarget = (t && re.test(t)) ? 'hatch://thread/' + t : null;
+  if (window.__relayTarget) {
+    location.replace(window.__relayTarget);
+  }
+})();
+</script>
 <style>
   body { font-family: sans-serif; margin: 2em 1em; text-align: center; color: #222; }
   a.btn { display: inline-block; margin-top: 1em; padding: 1em 2em; font-size: 1.1em;
@@ -19,25 +32,20 @@
 <script>
 (function () {
   var msg = document.getElementById('msg');
-  var wrap = document.getElementById('btnwrap');
-  var t = new URLSearchParams(location.search).get('t');
-  if (!t && location.hash) {
-    t = new URLSearchParams(location.hash.slice(1)).get('t');
-  }
-  var re = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-  if (!t || !re.test(t)) {
+  if (!window.__relayTarget) {
     msg.textContent = '宛先が正しくありません。このページは閉じてください。';
     msg.className = 'err';
     return;
   }
-  var url = 'hatch://thread/' + t;
   msg.textContent = 'チャットを開いています… 自動で開かない場合は、下のボタンを押してください。';
   var a = document.createElement('a');
-  a.href = url;
+  a.href = window.__relayTarget;
   a.className = 'btn';
   a.textContent = 'チャットを開く';
-  wrap.appendChild(a);
-  setTimeout(function () { location.replace(url); }, 300);
+  document.getElementById('btnwrap').appendChild(a);
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) { window.close(); }
+  });
 })();
 </script>
 </body>
